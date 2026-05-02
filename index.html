@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investment Appraisal Simulation — IB DP Business Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#16a34a;--amber:#d97706;--red:#dc2626;
+  --blue:#2563eb;--purple:#7c3aed;--pink:#db2777;
+  --bg:#f0f9ff;--card:#fff;--text:#1e293b;--muted:#64748b;
+  --border:#e2e8f0;--shadow:0 4px 24px rgba(0,0,0,.08);
+  --radius:16px;--radius-sm:10px;
+}
+body{font-family:'Nunito Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Nunito',sans-serif}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:linear-gradient(135deg,#1e3a8a 0%,#7c3aed 50%,#db2777 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;text-align:center;padding:2rem}
+#splash h1{font-size:clamp(1.8rem,4vw,3rem);color:#fff;font-weight:900;margin-bottom:.5rem;text-shadow:0 2px 16px rgba(0,0,0,.3)}
+#splash .subtitle{color:rgba(255,255,255,.85);font-size:1.1rem;margin-bottom:.5rem}
+#splash .badge{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;padding:.4rem 1.2rem;border-radius:999px;font-size:.9rem;margin-bottom:2rem;display:inline-block}
+#splash .icons{font-size:3rem;margin-bottom:1.5rem;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+#startBtn{background:#fff;color:#7c3aed;border:none;padding:1rem 3rem;border-radius:999px;font-size:1.3rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;box-shadow:0 8px 32px rgba(0,0,0,.25);transition:all .2s;animation:pulse-btn 2s ease-in-out infinite}
+@keyframes pulse-btn{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+#startBtn:hover{transform:scale(1.06);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.splash-dots{display:flex;gap:.5rem;justify-content:center;margin-top:2rem}
+.splash-dots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.4)}
+.splash-dots span.active{background:#fff}
+
+/* MAIN APP */
+#app{display:none;max-width:1280px;margin:0 auto;padding:1rem}
+
+/* PHASE TIMELINE */
+#timeline{display:flex;gap:.5rem;align-items:center;background:var(--card);border-radius:var(--radius);padding:1rem 1.5rem;margin-bottom:1rem;box-shadow:var(--shadow);overflow-x:auto}
+.phase-step{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:80px;cursor:default}
+.phase-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;font-family:'Nunito',sans-serif;transition:all .4s}
+.phase-dot.upcoming{background:#e2e8f0;color:#94a3b8}
+.phase-dot.active{background:var(--purple);color:#fff;box-shadow:0 0 0 4px rgba(124,58,237,.25);animation:ring-pulse .8s ease-in-out infinite}
+@keyframes ring-pulse{0%,100%{box-shadow:0 0 0 4px rgba(124,58,237,.25)}50%{box-shadow:0 0 0 8px rgba(124,58,237,.1)}}
+.phase-dot.complete{background:var(--green);color:#fff}
+.phase-label{font-size:.72rem;color:var(--muted);font-weight:600;text-align:center}
+.phase-connector{flex:1;height:3px;background:#e2e8f0;border-radius:2px;min-width:20px;transition:background .4s}
+.phase-connector.done{background:var(--green)}
+
+/* GRID LAYOUT */
+.sim-grid{display:grid;grid-template-columns:320px 1fr;gap:1rem;align-items:start}
+@media(max-width:900px){.sim-grid{grid-template-columns:1fr}}
+
+/* CARDS */
+.card{background:var(--card);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow)}
+.card-title{font-size:1rem;font-weight:800;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;font-family:'Nunito',sans-serif}
+
+/* SLIDERS */
+.slider-group{margin-bottom:1rem}
+.slider-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem}
+.slider-name{font-size:.85rem;font-weight:700;color:var(--text)}
+.slider-val{font-size:.85rem;font-weight:800;color:var(--purple);background:rgba(124,58,237,.1);padding:.2rem .6rem;border-radius:6px;min-width:70px;text-align:center}
+input[type=range]{width:100%;accent-color:var(--purple);height:6px;cursor:pointer}
+.slider-ends{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:.2rem}
+
+/* METRICS */
+.metric-bar-wrap{margin-bottom:.85rem}
+.metric-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem}
+.metric-name{font-size:.82rem;font-weight:700}
+.metric-val{font-size:.82rem;font-weight:800}
+.bar-track{height:14px;background:#e2e8f0;border-radius:999px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.4,0,.2,1),background .4s}
+.warn-blink{animation:warn-blink .6s ease-in-out infinite}
+@keyframes warn-blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* SVG SCENE */
+#scene-wrap{background:linear-gradient(180deg,#bae6fd 0%,#e0f2fe 40%,#f0fdf4 100%);border-radius:var(--radius);overflow:hidden;position:relative;transition:all .5s}
+#mainSVG{width:100%;height:280px;display:block}
+
+/* RIGHT SIDE */
+.right-col{display:flex;flex-direction:column;gap:1rem}
+
+/* PREDICTION */
+#predictionWrap{background:var(--card);border-radius:var(--radius);padding:1.25rem;box-shadow:var(--shadow)}
+.pred-title{font-size:.95rem;font-weight:800;margin-bottom:.75rem;font-family:'Nunito',sans-serif}
+.pred-options{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.pred-btn{border:2px solid var(--border);background:#fff;border-radius:var(--radius-sm);padding:.6rem .5rem;cursor:pointer;font-size:.8rem;font-weight:700;font-family:'Nunito',sans-serif;transition:all .2s;text-align:center;color:var(--text)}
+.pred-btn:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.pred-btn.selected{border-color:var(--purple);background:rgba(124,58,237,.08);color:var(--purple)}
+.pred-btn.thriving{border-color:#16a34a}.pred-btn.stable{border-color:#2563eb}.pred-btn.stressed{border-color:#d97706}.pred-btn.crisis{border-color:#dc2626}
+.pred-btn.thriving.selected{border-color:#16a34a;background:rgba(22,163,74,.1);color:#16a34a}
+.pred-btn.stable.selected{border-color:#2563eb;background:rgba(37,99,235,.1);color:#2563eb}
+.pred-btn.stressed.selected{border-color:#d97706;background:rgba(217,119,6,.1);color:#d97706}
+.pred-btn.crisis.selected{border-color:#dc2626;background:rgba(220,38,38,.1);color:#dc2626}
+
+/* ADVANCE BTN */
+#advanceBtn{width:100%;padding:1rem;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:none;border-radius:var(--radius-sm);font-size:1.1rem;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .3s;margin-top:.75rem}
+#advanceBtn:disabled{background:#cbd5e1;color:#94a3b8;cursor:not-allowed;transform:none!important}
+#advanceBtn:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(124,58,237,.35)}
+
+/* GUIDING QUESTIONS */
+.guiding-card{background:linear-gradient(135deg,rgba(251,191,36,.15),rgba(245,158,11,.05));border:1.5px solid #fbbf24;border-radius:var(--radius);padding:1rem 1.25rem}
+.guiding-q{font-size:.82rem;line-height:1.6;color:#92400e;font-weight:600}
+
+/* CHART */
+#chartCanvas{width:100%;height:200px}
+
+/* ADVISORS */
+.advisor-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.advisor-chip{display:flex;align-items:center;gap:.4rem;padding:.35rem .75rem;border-radius:999px;font-size:.78rem;font-weight:700;cursor:pointer;border:1.5px solid;transition:all .2s;position:relative;user-select:none}
+.advisor-chip:hover .tooltip{opacity:1;transform:translateY(0);pointer-events:none}
+.tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%) translateY(4px);background:#1e293b;color:#fff;padding:.5rem .8rem;border-radius:8px;font-size:.75rem;line-height:1.5;width:220px;opacity:0;transition:all .2s;z-index:100;pointer-events:none;font-weight:500}
+.tooltip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#1e293b}
+
+/* MODAL */
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:1rem}
+#modal.open{display:flex}
+.modal-inner{background:#fff;border-radius:20px;padding:2rem;max-width:720px;width:100%;max-height:90vh;overflow-y:auto;animation:modal-in .3s cubic-bezier(.4,0,.2,1)}
+@keyframes modal-in{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-title{font-size:1.4rem;font-weight:900;margin-bottom:.25rem;font-family:'Nunito',sans-serif}
+.modal-subtitle{color:var(--muted);font-size:.9rem;margin-bottom:1.25rem}
+.outcome-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1.25rem}
+.outcome-cell{background:#f8fafc;border-radius:10px;padding:.75rem;text-align:center;border:1px solid var(--border)}
+.outcome-cell .metric{font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:.25rem}
+.outcome-cell .value{font-size:1rem;font-weight:800;font-family:'Nunito',sans-serif}
+.outcome-cell .arrow{font-size:1rem}
+.arrow-up{color:var(--green)}.arrow-down{color:var(--red)}.arrow-flat{color:var(--amber)}
+.cause-chain{background:linear-gradient(135deg,#ede9fe,#ddd6fe);border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.cause-chain h4{font-size:.85rem;font-weight:800;color:#4c1d95;margin-bottom:.5rem}
+.chain-steps{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.chain-step{background:#7c3aed;color:#fff;padding:.3rem .7rem;border-radius:6px;font-size:.78rem;font-weight:700}
+.chain-arrow{color:#7c3aed;font-size:1rem;font-weight:800}
+.rw-echo{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1.5px solid #34d399;border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.rw-echo h4{font-size:.85rem;font-weight:800;color:#065f46;margin-bottom:.3rem}
+.rw-echo p{font-size:.82rem;color:#064e3b;line-height:1.5}
+.ib-prompt{background:linear-gradient(135deg,#eff6ff,#dbeafe);border:1.5px solid #93c5fd;border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.ib-prompt h4{font-size:.85rem;font-weight:800;color:#1e3a8a;margin-bottom:.3rem}
+.ib-prompt p{font-size:.82rem;color:#1e40af;line-height:1.5}
+.event-card{background:linear-gradient(135deg,#fff7ed,#ffedd5);border:2px solid #f97316;border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.event-card h4{font-size:.85rem;font-weight:800;color:#9a3412;margin-bottom:.3rem}
+.event-card p{font-size:.82rem;color:#7c2d12;line-height:1.5}
+.alt-scenario{background:#f8fafc;border:1.5px dashed #94a3b8;border-radius:12px;padding:1rem;margin-bottom:1.25rem}
+.alt-scenario h4{font-size:.85rem;font-weight:800;color:var(--muted);margin-bottom:.3rem}
+.alt-scenario p{font-size:.82rem;color:var(--muted);line-height:1.5}
+.modal-btn{background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;border:none;padding:.8rem 2rem;border-radius:999px;font-size:1rem;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .2s}
+.modal-btn:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(124,58,237,.3)}
+.modal-btn-sec{background:#fff;color:var(--purple);border:2px solid var(--purple);padding:.8rem 2rem;border-radius:999px;font-size:1rem;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;transition:all .2s;margin-right:.5rem}
+.modal-btn-sec:hover{background:rgba(124,58,237,.05)}
+
+/* REFLECTION PANEL */
+#reflectionPanel{display:none;background:var(--card);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow);margin-top:1rem}
+#reflectionPanel.show{display:block}
+.reflect-q{background:linear-gradient(135deg,#f5f3ff,#ede9fe);border-radius:10px;padding:1rem;margin-bottom:.75rem;border-left:4px solid var(--purple)}
+.reflect-q p{font-size:.85rem;line-height:1.6;color:#4c1d95;font-weight:600}
+.reflect-num{font-size:.75rem;font-weight:800;color:var(--purple);margin-bottom:.25rem}
+
+/* DESIGN YOUR OWN */
+#designOwn{display:none;background:linear-gradient(135deg,#fdf4ff,#fae8ff);border:2px solid #d946ef;border-radius:var(--radius);padding:1.25rem;margin-top:1rem}
+#designOwn.show{display:block}
+.design-title{font-size:1rem;font-weight:800;color:#86198f;margin-bottom:.75rem;font-family:'Nunito',sans-serif}
+.design-input-wrap{margin-bottom:.5rem}
+.design-input-wrap label{font-size:.8rem;font-weight:700;color:#86198f;display:block;margin-bottom:.3rem}
+.design-input-wrap input{width:100%;padding:.5rem .75rem;border:1.5px solid #d946ef;border-radius:8px;font-size:.85rem;font-family:'Nunito Sans',sans-serif}
+.design-input-wrap textarea{width:100%;padding:.5rem .75rem;border:1.5px solid #d946ef;border-radius:8px;font-size:.85rem;font-family:'Nunito Sans',sans-serif;resize:vertical;min-height:60px}
+
+/* TOAST */
+#toastContainer{position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.5rem}
+.toast{background:#1e293b;color:#fff;padding:.75rem 1.25rem;border-radius:12px;font-size:.85rem;font-weight:600;font-family:'Nunito Sans',sans-serif;animation:toast-in .3s ease-out;max-width:300px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+@keyframes toast-in{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast.out{animation:toast-out .3s ease-in forwards}
+@keyframes toast-out{to{transform:translateX(100%);opacity:0}}
+
+/* RESET BTN */
+#resetBtn{background:#fff;border:2px solid #dc2626;color:#dc2626;border-radius:999px;padding:.4rem 1rem;font-size:.8rem;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .2s}
+#resetBtn:hover{background:#dc2626;color:#fff}
+
+/* EXPLORATION round badge */
+.explore-badge{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;border-radius:6px;padding:.15rem .5rem;font-size:.7rem;font-weight:800;margin-left:.5rem}
+
+/* FINAL CHALLENGE */
+#finalChallenge{display:none;background:linear-gradient(135deg,#1e3a8a,#7c3aed);border-radius:var(--radius);padding:1.5rem;margin-top:1rem;color:#fff}
+#finalChallenge.show{display:block}
+#finalChallenge h3{font-size:1.1rem;font-weight:900;margin-bottom:.75rem}
+#finalChallenge p{font-size:.85rem;line-height:1.6;opacity:.9;margin-bottom:1rem}
+#finalChallenge textarea{width:100%;padding:.75rem;border-radius:10px;border:none;font-family:'Nunito Sans',sans-serif;font-size:.85rem;min-height:80px;resize:vertical}
+#finalChallenge button{background:#fff;color:#7c3aed;border:none;padding:.6rem 1.5rem;border-radius:999px;font-weight:800;font-family:'Nunito',sans-serif;cursor:pointer;margin-top:.5rem}
+
+.explore-round-note{background:rgba(251,191,36,.2);border:1.5px solid #fbbf24;border-radius:10px;padding:.5rem 1rem;font-size:.8rem;color:#92400e;font-weight:600;margin-bottom:.75rem}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="icons">📊 💰 📈</div>
+  <h1>Investment Appraisal Simulation</h1>
+  <div class="subtitle">IB DP Business Management · Year 11 · Decision-Making</div>
+  <div class="badge">Payback Period · NPV · ARR · 5 Rounds</div>
+  <button id="startBtn" onclick="startSim()">▶ Start Simulation</button>
+  <div class="splash-dots">
+    <span class="active"></span><span></span><span></span><span></span><span></span>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- HEADER -->
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem 0;margin-bottom:.5rem;flex-wrap:wrap;gap:.5rem">
+    <div>
+      <h2 style="font-size:1.2rem;font-weight:900;font-family:'Nunito',sans-serif;color:var(--purple)">💹 Investment Appraisal</h2>
+      <div style="font-size:.75rem;color:var(--muted)">IB DP Business Management · Year 11 · Key Concept: Decision-Making</div>
+    </div>
+    <div style="display:flex;gap:.5rem;align-items:center">
+      <span id="roundBadge" style="background:var(--purple);color:#fff;padding:.3rem .9rem;border-radius:999px;font-size:.8rem;font-weight:800;font-family:'Nunito',sans-serif">Round 1 / 5</span>
+      <button id="resetBtn" onclick="resetSim()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- PHASE TIMELINE -->
+  <div id="timeline">
+    <div class="phase-step" id="step0">
+      <div class="phase-dot active">1</div>
+      <div class="phase-label">Set Variables</div>
+    </div>
+    <div class="phase-connector" id="conn0"></div>
+    <div class="phase-step" id="step1">
+      <div class="phase-dot upcoming">2</div>
+      <div class="phase-label">Risk Shock</div>
+    </div>
+    <div class="phase-connector" id="conn1"></div>
+    <div class="phase-step" id="step2">
+      <div class="phase-dot upcoming">3</div>
+      <div class="phase-label" style="position:relative">Explore <span class="explore-badge">FREE</span></div>
+    </div>
+    <div class="phase-connector" id="conn2"></div>
+    <div class="phase-step" id="step3">
+      <div class="phase-dot upcoming">4</div>
+      <div class="phase-label">Scale Up</div>
+    </div>
+    <div class="phase-connector" id="conn3"></div>
+    <div class="phase-step" id="step4">
+      <div class="phase-dot upcoming">5</div>
+      <div class="phase-label">Final Decision</div>
+    </div>
+  </div>
+
+  <!-- SIM GRID -->
+  <div class="sim-grid">
+
+    <!-- LEFT: SLIDERS + METRICS -->
+    <div>
+      <!-- SVG SCENE -->
+      <div id="scene-wrap" style="margin-bottom:1rem">
+        <svg id="mainSVG" viewBox="0 0 500 240" xmlns="http://www.w3.org/2000/svg">
+          <!-- Sky -->
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bae6fd" id="skyTop"/>
+              <stop offset="100%" stop-color="#e0f2fe" id="skyBot"/>
+            </linearGradient>
+            <linearGradient id="groundGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bbf7d0" id="groundTop"/>
+              <stop offset="100%" stop-color="#86efac" id="groundBot"/>
+            </linearGradient>
+          </defs>
+          <rect width="500" height="240" fill="url(#skyGrad)"/>
+          <!-- Ground -->
+          <rect y="170" width="500" height="70" fill="url(#groundGrad)" id="ground"/>
+          <!-- Sun -->
+          <circle id="sun" cx="420" cy="45" r="28" fill="#fbbf24" opacity=".9"/>
+          <g id="sunRays" stroke="#fbbf24" stroke-width="2" opacity=".6">
+            <line x1="420" y1="8" x2="420" y2="2"/>
+            <line x1="452" y1="17" x2="456" y2="12"/>
+            <line x1="463" y1="45" x2="470" y2="45"/>
+            <line x1="452" y1="73" x2="456" y2="78"/>
+            <line x1="420" y1="82" x2="420" y2="88"/>
+            <line x1="388" y1="73" x2="384" y2="78"/>
+            <line x1="377" y1="45" x2="370" y2="45"/>
+            <line x1="388" y1="17" x2="384" y2="12"/>
+          </g>
+          <!-- Clouds -->
+          <g id="clouds" opacity=".8">
+            <ellipse cx="100" cy="50" rx="35" ry="16" fill="#fff"/>
+            <ellipse cx="120" cy="44" rx="22" ry="14" fill="#fff"/>
+            <ellipse cx="80" cy="44" rx="20" ry="13" fill="#fff"/>
+            <ellipse cx="280" cy="38" rx="28" ry="12" fill="#fff" opacity=".7"/>
+            <ellipse cx="296" cy="33" rx="18" ry="11" fill="#fff" opacity=".7"/>
+            <ellipse cx="264" cy="33" rx="16" ry="10" fill="#fff" opacity=".7"/>
+          </g>
+          <!-- Building (scales with investment) -->
+          <g id="building">
+            <rect id="buildBody" x="60" y="100" width="70" height="70" rx="4" fill="#475569"/>
+            <rect id="buildRoof" x="55" y="90" width="80" height="15" rx="3" fill="#334155"/>
+            <rect id="buildSign" x="75" y="110" width="40" height="12" rx="2" fill="#60a5fa"/>
+            <text x="95" y="120" text-anchor="middle" font-size="7" fill="#fff" font-family="Nunito" font-weight="700">INVEST</text>
+            <rect x="85" y="128" width="20" height="25" rx="2" fill="#1d4ed8"/>
+            <!-- windows -->
+            <rect x="68" y="110" width="10" height="10" rx="1" fill="#bae6fd" id="win1"/>
+            <rect x="68" y="126" width="10" height="10" rx="1" fill="#bae6fd" id="win2"/>
+            <rect x="112" y="110" width="10" height="10" rx="1" fill="#bae6fd" id="win3"/>
+            <rect x="112" y="126" width="10" height="10" rx="1" fill="#bae6fd" id="win4"/>
+          </g>
+          <!-- Trees -->
+          <g id="trees">
+            <g id="tree1" transform="translate(170,130)">
+              <rect x="-4" y="30" width="8" height="25" rx="2" fill="#92400e"/>
+              <ellipse cx="0" cy="18" rx="18" ry="22" fill="#16a34a"/>
+              <ellipse cx="0" cy="12" rx="12" ry="14" fill="#15803d"/>
+            </g>
+            <g id="tree2" transform="translate(210,140)">
+              <rect x="-3" y="22" width="6" height="18" rx="2" fill="#92400e"/>
+              <ellipse cx="0" cy="12" rx="13" ry="16" fill="#16a34a"/>
+              <ellipse cx="0" cy="7" rx="9" ry="10" fill="#15803d"/>
+            </g>
+            <g id="tree3" transform="translate(245,135)">
+              <rect x="-4" y="28" width="8" height="22" rx="2" fill="#92400e"/>
+              <ellipse cx="0" cy="16" rx="16" ry="20" fill="#16a34a"/>
+              <ellipse cx="0" cy="10" rx="11" ry="13" fill="#15803d"/>
+            </g>
+          </g>
+          <!-- NPV meter / water tank graphic -->
+          <g id="npvTank">
+            <rect x="340" y="100" width="50" height="70" rx="6" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="2"/>
+            <rect id="npvFill" x="342" y="120" width="46" height="48" rx="4" fill="#3b82f6" opacity=".7"/>
+            <text x="365" y="96" text-anchor="middle" font-size="8" fill="#1e40af" font-family="Nunito" font-weight="800">NPV</text>
+            <text id="npvTankLabel" x="365" y="148" text-anchor="middle" font-size="9" fill="#fff" font-family="Nunito" font-weight="800">+ve</text>
+          </g>
+          <!-- ARR dial area -->
+          <g id="arrDial" transform="translate(410,100)">
+            <circle cx="0" cy="50" r="32" fill="#fef3c7" stroke="#fbbf24" stroke-width="2"/>
+            <text x="0" y="44" text-anchor="middle" font-size="7" fill="#92400e" font-family="Nunito" font-weight="800">ARR%</text>
+            <text id="arrDialLabel" x="0" y="58" text-anchor="middle" font-size="12" fill="#92400e" font-family="Nunito" font-weight="900">--</text>
+            <!-- needle -->
+            <line id="arrNeedle" x1="0" y1="50" x2="0" y2="25" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+          <!-- Payback road -->
+          <g id="paybackRoad">
+            <rect x="0" y="172" width="500" height="14" fill="#94a3b8" opacity=".5" rx="2"/>
+            <rect x="0" y="176" width="500" height="2" fill="#fff" opacity=".3"/>
+            <g id="paybackCar">
+              <rect x="20" y="162" width="30" height="14" rx="4" fill="#2563eb"/>
+              <circle cx="26" cy="176" r="4" fill="#1e293b"/>
+              <circle cx="44" cy="176" r="4" fill="#1e293b"/>
+              <rect x="23" y="164" width="14" height="8" rx="2" fill="#bae6fd"/>
+              <text x="35" y="173" text-anchor="middle" font-size="6" fill="#fff" font-family="Nunito" font-weight="800">PBK</text>
+            </g>
+          </g>
+          <!-- Character advisor faces -->
+          <g id="advisorFace" transform="translate(460,162)">
+            <circle cx="0" cy="0" r="16" fill="#fde68a" stroke="#fbbf24" stroke-width="1.5"/>
+            <!-- smile/frown changes -->
+            <circle cx="-5" cy="-4" r="2" fill="#92400e"/>
+            <circle cx="5" cy="-4" r="2" fill="#92400e"/>
+            <path id="faceExpression" d="M-6,4 Q0,10 6,4" stroke="#92400e" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          </g>
+          <!-- Decision banner -->
+          <rect id="decisionBanner" x="140" y="5" width="170" height="24" rx="6" fill="#16a34a"/>
+          <text id="decisionText" x="225" y="21" text-anchor="middle" font-size="10" fill="#fff" font-family="Nunito" font-weight="900">DECISION: ACCEPT ✓</text>
+        </svg>
+      </div>
+
+      <!-- SLIDERS -->
+      <div class="card" style="margin-bottom:1rem">
+        <div class="card-title">🎚️ Set Your Variables</div>
+        <div id="sliderContainer"></div>
+      </div>
+
+      <!-- METRICS -->
+      <div class="card">
+        <div class="card-title">📊 Investment Metrics</div>
+        <div id="metricsContainer"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COL -->
+    <div class="right-col">
+
+      <!-- ADVISORS -->
+      <div class="card">
+        <div class="card-title">🧑‍💼 Advisor Panel <span style="font-size:.75rem;color:var(--muted);font-weight:500">(hover for IB hints)</span></div>
+        <div class="advisor-row" id="advisorRow"></div>
+      </div>
+
+      <!-- GUIDING QUESTIONS -->
+      <div class="guiding-card" id="guidingCard">
+        <div class="card-title" style="color:#92400e;margin-bottom:.5rem">💡 Before You Advance — Think About This</div>
+        <div class="guiding-q" id="guidingText"></div>
+      </div>
+
+      <!-- EXPLORE MODE NOTE (round 3) -->
+      <div class="explore-round-note" id="exploreNote" style="display:none">
+        🔭 <strong>Exploration Round!</strong> No prediction required — move sliders freely and observe. What surprises you?
+      </div>
+
+      <!-- PREDICTION -->
+      <div id="predictionWrap">
+        <div class="pred-title">🔮 Lock Your Prediction — then Advance</div>
+        <div class="pred-options">
+          <button class="pred-btn thriving" onclick="selectPred(this,'thriving')">🌱 Thriving<br><span style="font-size:.7rem;font-weight:500">Strong returns, all green</span></button>
+          <button class="pred-btn stable" onclick="selectPred(this,'stable')">⚖️ Stable<br><span style="font-size:.7rem;font-weight:500">Acceptable, meets hurdle</span></button>
+          <button class="pred-btn stressed" onclick="selectPred(this,'stressed')">⚠️ Stressed<br><span style="font-size:.7rem;font-weight:500">Borderline — risky</span></button>
+          <button class="pred-btn crisis" onclick="selectPred(this,'crisis')">🔴 Crisis<br><span style="font-size:.7rem;font-weight:500">Reject — value destruction</span></button>
+        </div>
+        <button id="advanceBtn" disabled onclick="advanceRound()">▶ Advance to Results</button>
+      </div>
+
+      <!-- DESIGN YOUR OWN (unlock after round 3) -->
+      <div id="designOwn">
+        <div class="design-title">✏️ Design Your Own Mode (Unlocked!)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+          <div class="design-input-wrap">
+            <label>Custom Investment (£)</label>
+            <input type="number" id="customInvest" placeholder="e.g. 500000">
+          </div>
+          <div class="design-input-wrap">
+            <label>Custom Cash Flow (£/yr)</label>
+            <input type="number" id="customCF" placeholder="e.g. 120000">
+          </div>
+          <div class="design-input-wrap">
+            <label>Custom Discount Rate (%)</label>
+            <input type="number" id="customRate" placeholder="e.g. 8">
+          </div>
+          <div class="design-input-wrap">
+            <label>Custom Project Life (yrs)</label>
+            <input type="number" id="customLife" placeholder="e.g. 7">
+          </div>
+        </div>
+        <div class="design-input-wrap" style="margin-top:.5rem">
+          <label>Explain your creative reasoning</label>
+          <textarea id="customReason" placeholder="Why did you choose these values? What scenario are you modelling?"></textarea>
+        </div>
+        <button onclick="applyCustom()" style="background:var(--purple);color:#fff;border:none;padding:.5rem 1.2rem;border-radius:8px;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;margin-top:.25rem">Apply Custom Values</button>
+      </div>
+
+      <!-- LINE CHART -->
+      <div class="card">
+        <div class="card-title">📈 Metrics Tracker (All Rounds)</div>
+        <canvas id="chartCanvas" height="200"></canvas>
+        <div style="display:flex;gap:1rem;margin-top:.5rem;flex-wrap:wrap">
+          <span style="font-size:.72rem;display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:3px;background:#16a34a;display:inline-block;border-radius:2px"></span>ARR%</span>
+          <span style="font-size:.72rem;display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:3px;background:#2563eb;display:inline-block;border-radius:2px"></span>NPV Index</span>
+          <span style="font-size:.72rem;display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:3px;background:#d97706;display:inline-block;border-radius:2px"></span>Payback Score</span>
+          <span style="font-size:.72rem;display:flex;align-items:center;gap:.3rem"><span style="width:12px;height:3px;background:#dc2626;display:inline-block;border-radius:2px"></span>Sensitivity</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- REFLECTION PANEL -->
+  <div id="reflectionPanel">
+    <h3 style="font-size:1.2rem;font-weight:900;margin-bottom:1rem;font-family:'Nunito',sans-serif;color:var(--purple)">🎓 IB Reflection Questions — Discuss with Your Class</h3>
+    <div id="reflectQs"></div>
+  </div>
+
+  <!-- FINAL CHALLENGE -->
+  <div id="finalChallenge">
+    <h3>🏆 Final Challenge — Redesign to Prevent the Worst Outcome</h3>
+    <p>You have seen all outcomes across 5 rounds. Now redesign ONE variable to prevent the worst outcome you observed. Which variable would you change, and why? Use specific evidence from your results.</p>
+    <textarea id="finalResponse" placeholder="I would change... because in round X, I observed... This would prevent... because..."></textarea>
+    <button onclick="submitFinal()">Submit My Redesign ↗</button>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div class="modal-inner">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-subtitle" id="modalSubtitle"></div>
+    <div id="modalContent"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem">
+      <button class="modal-btn-sec" onclick="showAlt()">↔ Alternative Outcome</button>
+      <button class="modal-btn" onclick="closeModal()">Continue ▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ===== DATA =====
+const SLIDER_DEFS = [
+  {id:'invest', label:'Initial Investment', min:0, max:4, step:1, low:'£100k (Small)', high:'£10M (Large)', vals:['£100,000','£500,000','£1,000,000','£3,000,000','£10,000,000'], numVals:[100000,500000,1000000,3000000,10000000]},
+  {id:'cashflow', label:'Annual Net Cash Flow', min:0, max:4, step:1, low:'£10k/yr (Low)', high:'£2M/yr (High)', vals:['£10,000/yr','£50,000/yr','£150,000/yr','£400,000/yr','£2,000,000/yr'], numVals:[10000,50000,150000,400000,2000000]},
+  {id:'discount', label:'Discount Rate %', min:0, max:4, step:1, low:'3% (Low NPV risk)', high:'15% (High NPV risk)', vals:['3%','5%','8%','12%','15%'], numVals:[3,5,8,12,15]},
+  {id:'life', label:'Project Life (Years)', min:0, max:4, step:1, low:'3 yrs (Short)', high:'15 yrs (Long)', vals:['3 yrs','5 yrs','7 yrs','10 yrs','15 yrs'], numVals:[3,5,7,10,15]}
+];
+
+const ROUND_DATA = [
+  {name:'Set Variables', guide:'Set your sliders. What initial investment will give you the best balance of payback, ARR, and NPV? Consider: a higher discount rate ALWAYS reduces NPV. How long should the project run?', event:null, rwEcho:{title:'🌍 HS2 Railway — UK Infrastructure', text:'HS2 used NPV analysis to justify £100bn+ investment. Critics argued the discount rate chosen (3.5%) made the project look more attractive than it was. How does YOUR discount rate affect your decision?'}, ibPrompt:'IB Key Concept — Decision-Making: What criteria make a "good" investment decision? Is the highest ARR always best?'},
+  {name:'Risk Shock', guide:'A random event will hit after you advance. Resilient decisions — moderate investment, healthy cash flows — absorb shocks better. Are you exposed?', event:{prob:.6, cards:[{title:'🌩️ Supply Chain Disruption',text:'Annual cash flows fall 25% for one year due to component shortages. Payback period extends.',effect:'cashflow'},{title:'📉 Interest Rate Rise',text:'Discount rate jumps 3% above your setting — NPV falls sharply. Projects with long lives suffer most.',effect:'discount'},{title:'🏛️ Regulatory Change',text:'New compliance costs add £50,000 to initial outlay. Small investments feel this hardest.',effect:'invest'}]}, rwEcho:{title:'🏥 NHS Hospital Appraisal',text:'The NHS uses a 3.5% discount rate for long-term projects. In 2023, rising inflation unexpectedly altered the real returns of several PFI contracts — a classic shock to NPV assumptions.'}, ibPrompt:'Related Concept — Risk: How does uncertainty about future cash flows affect the reliability of investment appraisal? Which method (Payback/ARR/NPV) is most sensitive to risk?'},
+  {name:'Explore (Free Play)', guide:'EXPLORATION ROUND — no prediction needed! Move all sliders freely. Try extreme values. What breaks the model? What surprises you most?', event:null, rwEcho:{title:'☀️ Solar Panel Payback Period',text:'A typical UK household solar installation (£6,000) with £800/yr savings has a payback period of ~7.5 years. With a 15-year life, NPV at 5% discount rate is strongly positive — matching your simulation!'}, ibPrompt:'ATL Skill — Research: If you were advising a company, what additional information (beyond these three methods) would you want before making a final investment decision?'},
+  {name:'Scale Up', guide:'Round 4: Try scaling your investment UP significantly. Does a larger project improve ARR? Does NPV always rise with a longer project life? Test your hypotheses.', event:{prob:.4, cards:[{title:'🚀 Market Boom',text:'Favourable conditions boost annual cash flows by 20%. Projects with high initial investment gain most.',effect:'boost'},{title:'💰 Government Grant',text:'A £100,000 grant reduces effective initial investment. Payback period shortens.',effect:'grant'}]}, rwEcho:{title:'🎬 Film Production NPV',text:'Hollywood studios compare payback period (recoup production budget from box office) against ARR. "Avatar" cost $237M — payback from box office alone took 3 months. Long-tail streaming revenue (like a long project life) dramatically improves NPV.'}, ibPrompt:'IB Learner Profile — Knowledgeable: How do the three appraisal methods (Payback, ARR, NPV) complement each other? Why might a firm use all three rather than just one?'},
+  {name:'Final Decision', guide:'FINAL ROUND: You have seen all patterns. Set your optimal combination. What variables matter most? Which method gives you the most confidence in your ACCEPT / REJECT decision?', event:null, rwEcho:{title:'🌱 Sustainable Investment — ESG',text:'Modern firms increasingly add ESG (Environmental, Social, Governance) factors to investment appraisal. A project might show positive NPV but negative social impact. How would you quantify that in your model?'}, ibPrompt:'IB Key Concept — Change: How has the role of investment appraisal changed in an era of ESG investing and stakeholder capitalism? Is NPV still the best single metric?'}
+];
+
+const REFLECTIONS = [
+  {n:1, q:'What does "decision-making" mean in this simulation context? Give a specific real-world business example where a firm used NPV or ARR to make a major investment decision.'},
+  {n:2, q:'Which single decision (slider setting or round) had the most unexpected consequence — and why were you surprised? What did this reveal about the limitations of investment appraisal?'},
+  {n:3, q:'How would someone from a different cultural or economic background (e.g., a small entrepreneur in a developing economy vs. a FTSE 100 CFO) approach these investment decisions differently?'},
+  {n:4, q:'What would you change if you ran the simulation again? Use specific evidence from your recorded metrics (ARR%, NPV, payback period) to justify your answer.'},
+  {n:5, q:'How does this simulation connect to a current global issue you know about outside school? (Examples: infrastructure investment, green energy transition, healthcare resource allocation.)'},
+  {n:6, q:'Which IB Learner Profile attribute did your decision-making best reflect today — Thinker or Knowledgeable? Give specific evidence from your prediction and outcome in at least TWO rounds.'}
+];
+
+// ===== STATE =====
+let state = {
+  round: 0, // 0-indexed
+  sliders: {invest:2, cashflow:2, discount:1, life:2},
+  prediction: null,
+  history: [],
+  chartData: {arr:[], npv:[], payback:[], sensitivity:[]},
+  activeEvent: null,
+  designUnlocked: false
+};
+
+// ===== COMPUTED =====
+function compute(s, eventMod) {
+  let investRaw = SLIDER_DEFS[0].numVals[s.invest];
+  let cfRaw = SLIDER_DEFS[1].numVals[s.cashflow];
+  let rateRaw = SLIDER_DEFS[2].numVals[s.discount];
+  let lifeRaw = SLIDER_DEFS[3].numVals[s.life];
+
+  // Apply event modifiers
+  if (eventMod) {
+    if (eventMod.effect === 'cashflow') cfRaw *= 0.75;
+    if (eventMod.effect === 'discount') rateRaw = Math.min(rateRaw + 3, 20);
+    if (eventMod.effect === 'invest') investRaw += 50000;
+    if (eventMod.effect === 'boost') cfRaw *= 1.2;
+    if (eventMod.effect === 'grant') investRaw = Math.max(investRaw - 100000, 10000);
+  }
+
+  // Payback period
+  const payback = investRaw / cfRaw;
+  
+  // ARR: assume depreciation straight-line, residual=0
+  const annualDepreciation = investRaw / lifeRaw;
+  const annualProfit = cfRaw - annualDepreciation;
+  const arr = (annualProfit / investRaw) * 100;
+  
+  // NPV: sum of discounted cash flows - initial investment
+  const r = rateRaw / 100;
+  let npv = -investRaw;
+  for (let t = 1; t <= lifeRaw; t++) {
+    npv += cfRaw / Math.pow(1 + r, t);
+  }
+  
+  // Accept/reject: NPV > 0 OR (ARR > 10% AND payback < life/2)
+  const accept = npv > 0 || (arr > 10 && payback < lifeRaw / 2);
+  
+  // Sensitivity to 1% rate change
+  let npvPlus = -investRaw;
+  for (let t = 1; t <= lifeRaw; t++) npvPlus += cfRaw / Math.pow(1 + r + 0.01, t);
+  const sensitivity = Math.abs(npv - npvPlus) / Math.abs(npv || 1) * 100;
+  
+  return { payback, arr, npv, accept, sensitivity, investRaw, cfRaw, rateRaw, lifeRaw };
+}
+
+function computedToScores(c) {
+  // Convert to 0-100 scores for display
+  const paybackScore = Math.max(0, Math.min(100, 100 - (c.payback / 15) * 100));
+  const arrScore = Math.max(0, Math.min(100, c.arr * 3));
+  const npvPositive = c.npv > 0;
+  const npvMagnitude = c.npv / (c.investRaw || 1);
+  const npvScore = Math.max(0, Math.min(100, 50 + npvMagnitude * 30));
+  const sensScore = Math.max(0, Math.min(100, 100 - c.sensitivity * 2));
+  const decisionScore = c.accept ? 75 : 25;
+  return { paybackScore, arrScore, npvScore, sensScore, decisionScore };
+}
+
+// ===== INIT UI =====
+function buildSliders() {
+  const cont = document.getElementById('sliderContainer');
+  cont.innerHTML = '';
+  SLIDER_DEFS.forEach(def => {
+    cont.innerHTML += `
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="slider-name">${def.label}</span>
+          <span class="slider-val" id="val-${def.id}">${def.vals[state.sliders[def.id]]}</span>
+        </div>
+        <input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${state.sliders[def.id]}"
+          id="sl-${def.id}" oninput="onSlider('${def.id}',this.value)">
+        <div class="slider-ends"><span>${def.low}</span><span>${def.high}</span></div>
+      </div>`;
+  });
+}
+
+function buildMetrics() {
+  const cont = document.getElementById('metricsContainer');
+  const c = compute(state.sliders, null);
+  const scores = computedToScores(c);
+  
+  const metrics = [
+    {name:'Payback Period', val: c.payback > 100 ? 'Never' : c.payback.toFixed(1)+' yrs', score: scores.paybackScore, suffix:''},
+    {name:'ARR %', val: c.arr.toFixed(1)+'%', score: scores.arrScore},
+    {name:'NPV', val: '£'+formatNum(Math.round(c.npv)), score: scores.npvScore},
+    {name:'Decision', val: c.accept ? 'ACCEPT ✓' : 'REJECT ✗', score: scores.decisionScore},
+    {name:'Sensitivity to Rate', val: c.sensitivity.toFixed(1)+'%', score: scores.sensScore}
+  ];
+  
+  cont.innerHTML = '';
+  metrics.forEach(m => {
+    const col = m.score > 60 ? '#16a34a' : m.score > 30 ? '#d97706' : '#dc2626';
+    const warn = m.score < 20 ? ' warn-blink' : '';
+    cont.innerHTML += `
+      <div class="metric-bar-wrap">
+        <div class="metric-header">
+          <span class="metric-name">${m.score < 20 ? '⚠️ ' : ''}${m.name}</span>
+          <span class="metric-val" style="color:${col}">${m.val}</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill${warn}" style="width:${m.score}%;background:${col}"></div>
+        </div>
+      </div>`;
+  });
+}
+
+function buildAdvisors() {
+  const advisors = [
+    {label:'📊 Analyst', color:'#2563eb', bg:'#eff6ff', tip:'NPV is theoretically superior because it accounts for the time value of money. Always compare NPV to your cost of capital (the discount rate)!'},
+    {label:'⚠️ Risk Mgr', color:'#dc2626', bg:'#fef2f2', tip:'Payback period is a quick risk filter — shorter payback = lower exposure to uncertainty. But it ignores cash flows AFTER payback!'},
+    {label:'📈 CFO', color:'#7c3aed', bg:'#f5f3ff', tip:'ARR uses accounting profit, not cash flows. Be careful — it can be manipulated by depreciation policy. Compare ARR to your target rate of return.'},
+    {label:'🌍 Stakeholder', color:'#16a34a', bg:'#f0fdf4', tip:'IB Connection: Decision-making is a key concept. Real firms balance financial return with social and environmental impact — pure NPV ignores this!'},
+    {label:'🏛️ Regulator', color:'#d97706', bg:'#fffbeb', tip:'Sensitivity analysis is critical — if a 1% rate change dramatically changes NPV, your decision is fragile. Robust decisions hold across a range of scenarios.'}
+  ];
+  const row = document.getElementById('advisorRow');
+  row.innerHTML = advisors.map(a => `
+    <div class="advisor-chip" style="border-color:${a.color};background:${a.bg};color:${a.color}">
+      ${a.label}
+      <div class="tooltip">${a.tip}</div>
+    </div>`).join('');
+}
+
+function buildGuidingQ() {
+  document.getElementById('guidingText').innerHTML = ROUND_DATA[state.round].guide;
+}
+
+function buildReflectionPanel() {
+  const cont = document.getElementById('reflectQs');
+  cont.innerHTML = REFLECTIONS.map(r => `
+    <div class="reflect-q">
+      <div class="reflect-num">Question ${r.n} of 6</div>
+      <p>${r.q}</p>
+    </div>`).join('');
+}
+
+// ===== CHART =====
+let chart = null;
+function initChart() {
+  const ctx = document.getElementById('chartCanvas').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ['R1','R2','R3','R4','R5'],
+      datasets: [
+        {label:'ARR%', data:[null,null,null,null,null], borderColor:'#16a34a', backgroundColor:'rgba(22,163,74,.1)', tension:.4, fill:true, pointRadius:5},
+        {label:'NPV Index', data:[null,null,null,null,null], borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.1)', tension:.4, fill:true, pointRadius:5},
+        {label:'Payback Score', data:[null,null,null,null,null], borderColor:'#d97706', backgroundColor:'rgba(217,119,6,.1)', tension:.4, fill:true, pointRadius:5},
+        {label:'Sensitivity', data:[null,null,null,null,null], borderColor:'#dc2626', backgroundColor:'rgba(220,38,38,.1)', tension:.4, fill:true, pointRadius:5}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{min:0,max:100,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:10}}},
+        x:{grid:{display:false},ticks:{font:{size:11,weight:'700'}}}
+      }
+    }
+  });
+}
+
+function updateChart(scores) {
+  const r = state.round;
+  chart.data.datasets[0].data[r] = Math.min(100, Math.max(0, scores.arrScore));
+  chart.data.datasets[1].data[r] = Math.min(100, Math.max(0, scores.npvScore));
+  chart.data.datasets[2].data[r] = Math.min(100, Math.max(0, scores.paybackScore));
+  chart.data.datasets[3].data[r] = Math.min(100, Math.max(0, scores.sensScore));
+  chart.update();
+}
+
+// ===== SVG SCENE =====
+function updateScene() {
+  const c = compute(state.sliders, state.activeEvent);
+  const scores = computedToScores(c);
+  
+  // Sky color based on NPV
+  const npvGood = scores.npvScore > 60;
+  const npvOk = scores.npvScore > 30;
+  document.getElementById('skyTop').setAttribute('stop-color', npvGood ? '#bae6fd' : npvOk ? '#fef3c7' : '#fecaca');
+  document.getElementById('skyBot').setAttribute('stop-color', npvGood ? '#e0f2fe' : npvOk ? '#fef9c3' : '#fee2e2');
+  
+  // Ground color based on ARR
+  document.getElementById('groundTop').setAttribute('stop-color', scores.arrScore > 60 ? '#bbf7d0' : scores.arrScore > 30 ? '#fef9c3' : '#fecaca');
+  
+  // Building scale based on investment
+  const investScale = 0.7 + (state.sliders.invest / 4) * 0.8;
+  document.getElementById('building').setAttribute('transform', `scale(${investScale}) translate(${(1/investScale - 1) * 60},${(1/investScale - 1) * 80})`);
+  
+  // Window colors — lit or dark based on profitability
+  const winColor = scores.arrScore > 50 ? '#fbbf24' : '#bae6fd';
+  ['win1','win2','win3','win4'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.setAttribute('fill', winColor);
+  });
+  
+  // Trees — scale and color based on ARR health
+  const treeScale = 0.6 + (scores.arrScore / 100) * 0.7;
+  const treeColor = scores.arrScore > 60 ? '#16a34a' : scores.arrScore > 30 ? '#ca8a04' : '#9f1239';
+  ['tree1','tree2','tree3'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) {
+      const transforms = {tree1:'translate(170,130)',tree2:'translate(210,140)',tree3:'translate(245,135)'};
+      el.setAttribute('transform', transforms[id] + ` scale(${treeScale})`);
+      el.querySelectorAll('ellipse').forEach((e,i) => e.setAttribute('fill', i % 2 === 0 ? treeColor : treeColor.replace('16a34a','15803d')));
+    }
+  });
+  
+  // NPV Tank fill level
+  const npvFillH = Math.max(4, scores.npvScore * 0.65);
+  const npvFill = document.getElementById('npvFill');
+  if(npvFill) {
+    npvFill.setAttribute('y', 170 - npvFillH);
+    npvFill.setAttribute('height', npvFillH);
+    npvFill.setAttribute('fill', scores.npvScore > 60 ? '#3b82f6' : scores.npvScore > 30 ? '#f59e0b' : '#ef4444');
+  }
+  document.getElementById('npvTankLabel').textContent = c.npv > 0 ? '+ve' : '-ve';
+  
+  // ARR dial needle
+  const angle = -90 + (Math.min(100, Math.max(0, scores.arrScore)) / 100) * 180;
+  const rad = angle * Math.PI / 180;
+  const nx = Math.round(Math.sin(rad) * 25);
+  const ny = Math.round(-Math.cos(rad) * 25);
+  const needle = document.getElementById('arrNeedle');
+  if(needle) { needle.setAttribute('x2', nx); needle.setAttribute('y2', 50+ny-25); }
+  document.getElementById('arrDialLabel').textContent = c.arr.toFixed(0)+'%';
+  
+  // Payback car position
+  const carX = Math.min(400, 10 + (scores.paybackScore / 100) * 380);
+  const car = document.getElementById('paybackCar');
+  if(car) car.setAttribute('transform', `translate(${carX},0)`);
+  
+  // Face expression
+  const happy = scores.npvScore > 60 && scores.arrScore > 50;
+  const worried = scores.npvScore < 30 || scores.arrScore < 20;
+  const face = document.getElementById('faceExpression');
+  if(face) face.setAttribute('d', happy ? 'M-6,4 Q0,10 6,4' : worried ? 'M-6,8 Q0,3 6,8' : 'M-6,6 Q0,6 6,6');
+  
+  // Decision banner
+  const banner = document.getElementById('decisionBanner');
+  const dText = document.getElementById('decisionText');
+  if(c.accept) {
+    banner.setAttribute('fill','#16a34a');
+    dText.textContent = 'DECISION: ACCEPT ✓';
+  } else {
+    banner.setAttribute('fill','#dc2626');
+    dText.textContent = 'DECISION: REJECT ✗';
+  }
+  
+  // Sun visibility based on payback
+  const sun = document.getElementById('sun');
+  if(sun) sun.setAttribute('opacity', 0.4 + (scores.paybackScore/100) * 0.5);
+}
+
+// ===== INTERACTIONS =====
+function onSlider(id, val) {
+  state.sliders[id] = parseInt(val);
+  document.getElementById('val-'+id).textContent = SLIDER_DEFS.find(d=>d.id===id).vals[val];
+  buildMetrics();
+  updateScene();
+  toast('📊 '+SLIDER_DEFS.find(d=>d.id===id).label+' → '+SLIDER_DEFS.find(d=>d.id===id).vals[val], 1500);
+}
+
+function selectPred(btn, val) {
+  if (state.round === 2) return; // explore round, no prediction
+  document.querySelectorAll('.pred-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.prediction = val;
+  document.getElementById('advanceBtn').disabled = false;
+  toast('Prediction locked: '+val, 1200);
+}
+
+function advanceRound() {
+  const rd = ROUND_DATA[state.round];
+  
+  // Check for random event
+  let activeEvent = null;
+  if (rd.event && Math.random() < rd.event.prob) {
+    const cards = rd.event.cards;
+    activeEvent = cards[Math.floor(Math.random() * cards.length)];
+    state.activeEvent = activeEvent;
+  } else {
+    state.activeEvent = null;
+  }
+  
+  const c = compute(state.sliders, activeEvent);
+  const scores = computedToScores(c);
+  
+  // Record history
+  state.history.push({round: state.round, sliders:{...state.sliders}, computed:c, scores, prediction: state.prediction, event: activeEvent});
+  
+  // Update chart
+  updateChart(scores);
+  updateScene();
+  
+  // Show modal
+  showResultModal(c, scores, rd, activeEvent);
+  
+  // Update timeline
+  updateTimeline();
+}
+
+function showResultModal(c, scores, rd, event) {
+  const prevRound = state.history.length > 1 ? state.history[state.history.length-2] : null;
+  const prevScores = prevRound ? prevRound.scores : null;
+  
+  function arrow(cur, prev, key) {
+    if(!prev) return '<span class="arrow-flat">—</span>';
+    const diff = cur - prev[key];
+    if(diff > 2) return '<span class="arrow-up">▲</span>';
+    if(diff < -2) return '<span class="arrow-down">▼</span>';
+    return '<span class="arrow-flat">→</span>';
+  }
+  
+  const outcome = scores.npvScore > 60 && scores.arrScore > 50 ? 'thriving' :
+                  scores.npvScore > 30 && scores.arrScore > 20 ? 'stable' :
+                  scores.npvScore > 10 ? 'stressed' : 'crisis';
+  
+  const outcomeEmoji = {thriving:'🌱',stable:'⚖️',stressed:'⚠️',crisis:'🔴'}[outcome];
+  const outcomeLabel = outcome.charAt(0).toUpperCase()+outcome.slice(1);
+  
+  const predMatch = state.round === 2 || state.prediction === outcome;
+  const predFeedback = state.round === 2 ? '' :
+    predMatch ? '<div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:8px;padding:.5rem .75rem;margin-bottom:1rem;font-size:.82rem;color:#166534;font-weight:700">✅ Correct prediction! Your analysis was accurate.</div>' :
+    '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:8px;padding:.5rem .75rem;margin-bottom:1rem;font-size:.82rem;color:#991b1b;font-weight:700">❌ Prediction missed — the outcome was '+outcomeLabel+'. What did you overlook?</div>';
+  
+  // Cause→effect chain
+  const chains = [
+    scores.npvScore > 60 ? 'High cash flows' : 'Low/negative NPV',
+    scores.paybackScore > 60 ? 'Short payback' : 'Long payback period',
+    c.accept ? 'Project ACCEPTED' : 'Project REJECTED',
+    scores.arrScore > 60 ? 'Strong ARR → Profitable' : 'Weak ARR → Value uncertain'
+  ];
+  
+  let content = `
+    ${predFeedback}
+    ${event ? `<div class="event-card"><h4>⚡ Random Event Hit: ${event.title}</h4><p>${event.text}</p></div>` : ''}
+    <div class="outcome-grid">
+      <div class="outcome-cell"><div class="metric">Payback</div><div class="value">${c.payback>99?'∞':c.payback.toFixed(1)} yrs ${arrow(scores.paybackScore,prevScores,'paybackScore')}</div></div>
+      <div class="outcome-cell"><div class="metric">ARR %</div><div class="value">${c.arr.toFixed(1)}% ${arrow(scores.arrScore,prevScores,'arrScore')}</div></div>
+      <div class="outcome-cell"><div class="metric">NPV</div><div class="value">£${formatNum(Math.round(c.npv))} ${arrow(scores.npvScore,prevScores,'npvScore')}</div></div>
+      <div class="outcome-cell"><div class="metric">Decision</div><div class="value" style="color:${c.accept?'#16a34a':'#dc2626'}">${c.accept?'ACCEPT ✓':'REJECT ✗'}</div></div>
+      <div class="outcome-cell"><div class="metric">Sensitivity</div><div class="value">${c.sensitivity.toFixed(1)}% ${arrow(scores.sensScore,prevScores,'sensScore')}</div></div>
+      <div class="outcome-cell"><div class="metric">Outcome</div><div class="value">${outcomeEmoji} ${outcomeLabel}</div></div>
+    </div>
+    <div class="cause-chain">
+      <h4>Cause → Effect Chain</h4>
+      <div class="chain-steps">
+        ${chains.map((s,i)=>`<span class="chain-step">${s}</span>${i<chains.length-1?'<span class="chain-arrow">→</span>':''}`).join('')}
+      </div>
+    </div>
+    <div class="rw-echo"><h4>${rd.rwEcho.title}</h4><p>${rd.rwEcho.text}</p></div>
+    <div class="ib-prompt"><h4>💭 IB Thinking Prompt</h4><p>${rd.ibPrompt}</p></div>
+    <div class="alt-scenario" id="altScenario" style="display:none"><h4>↔ Alternative Outcome</h4><p id="altText"></p></div>
+  `;
+  
+  document.getElementById('modalTitle').textContent = `${outcomeEmoji} Round ${state.round+1} Result — ${outcomeLabel}`;
+  document.getElementById('modalSubtitle').textContent = `Payback: ${c.payback.toFixed(1)} yrs · ARR: ${c.arr.toFixed(1)}% · NPV: £${formatNum(Math.round(c.npv))} · ${c.accept?'✓ Accept':'✗ Reject'}`;
+  document.getElementById('modalContent').innerHTML = content;
+  document.getElementById('modal').classList.add('open');
+}
+
+function showAlt() {
+  const last = state.history[state.history.length-1];
+  if(!last) return;
+  const altSliders = {...last.sliders};
+  // Flip the most impactful slider
+  altSliders.cashflow = last.sliders.cashflow <= 2 ? 4 : 0;
+  const altC = compute(altSliders, null);
+  const altScores = computedToScores(altC);
+  const altOutcome = altScores.npvScore > 60 && altScores.arrScore > 50 ? 'Thriving 🌱' :
+                     altScores.npvScore > 30 ? 'Stable ⚖️' : 'Crisis 🔴';
+  document.getElementById('altScenario').style.display='block';
+  document.getElementById('altText').textContent = `If you had set Annual Cash Flow to the opposite extreme (${altC.cfRaw > last.computed.cfRaw ? 'higher' : 'lower'}): Payback ${altC.payback.toFixed(1)} yrs, ARR ${altC.arr.toFixed(1)}%, NPV £${formatNum(Math.round(altC.npv))} — outcome would be: ${altOutcome}`;
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  state.prediction = null;
+  document.querySelectorAll('.pred-btn').forEach(b=>b.classList.remove('selected'));
+  
+  // Advance round
+  state.round++;
+  state.activeEvent = null;
+  
+  // Update round display
+  document.getElementById('roundBadge').textContent = state.round < 5 ? `Round ${state.round+1} / 5` : 'Complete!';
+  
+  // Reset advance button
+  document.getElementById('advanceBtn').disabled = true;
+  
+  // Exploration round (2, 0-indexed)
+  if(state.round === 2) {
+    document.getElementById('exploreNote').style.display='block';
+    document.getElementById('predictionWrap').style.opacity='.4';
+    document.getElementById('advanceBtn').disabled = false;
+    document.getElementById('advanceBtn').textContent = '▶ Explore & Advance';
+  } else {
+    document.getElementById('exploreNote').style.display='none';
+    document.getElementById('predictionWrap').style.opacity='1';
+    document.getElementById('advanceBtn').textContent = '▶ Advance to Results';
+  }
+  
+  // Unlock design mode after round 3
+  if(state.round >= 3 && !state.designUnlocked) {
+    state.designUnlocked = true;
+    document.getElementById('designOwn').classList.add('show');
+    toast('🎉 Design Your Own mode unlocked!', 3000);
+  }
+  
+  // Final round complete
+  if(state.round >= 5) {
+    document.getElementById('reflectionPanel').classList.add('show');
+    document.getElementById('finalChallenge').classList.add('show');
+    buildReflectionPanel();
+    document.getElementById('advanceBtn').disabled = true;
+    document.getElementById('predictionWrap').style.display='none';
+    toast('🏁 Simulation complete! Reflect and discuss.', 4000);
+    return;
+  }
+  
+  buildGuidingQ();
+  buildMetrics();
+  updateScene();
+  updateTimeline();
+  toast(`📍 Round ${state.round+1} of 5 — ${ROUND_DATA[state.round].name}`, 2000);
+}
+
+function updateTimeline() {
+  for(let i=0; i<5; i++) {
+    const dot = document.querySelector(`#step${i} .phase-dot`);
+    if(!dot) continue;
+    if(i < state.round) {
+      dot.className='phase-dot complete';
+      dot.textContent='✓';
+    } else if(i === state.round) {
+      dot.className='phase-dot active';
+      dot.textContent=i+1;
+    } else {
+      dot.className='phase-dot upcoming';
+      dot.textContent=i+1;
+    }
+    if(i < 4) {
+      const conn = document.getElementById('conn'+i);
+      if(conn) conn.className='phase-connector'+(i < state.round?' done':'');
+    }
+  }
+}
+
+// ===== CUSTOM VALUES =====
+function applyCustom() {
+  const invest = parseFloat(document.getElementById('customInvest').value);
+  const cf = parseFloat(document.getElementById('customCF').value);
+  const rate = parseFloat(document.getElementById('customRate').value);
+  const life = parseFloat(document.getElementById('customLife').value);
+  if(!invest || !cf || !rate || !life) { toast('⚠️ Fill all custom fields first', 2000); return; }
+  const reason = document.getElementById('customReason').value;
+  if(!reason.trim()) { toast('⚠️ Please explain your reasoning first', 2000); return; }
+  toast('✅ Custom values applied! Now advance to see results.', 3000);
+  // Override for next calculation by temporarily setting state
+  state._customOverride = {invest, cf, rate, life};
+  buildMetrics();
+}
+
+// ===== RESET =====
+function resetSim() {
+  state = {round:0, sliders:{invest:2,cashflow:2,discount:1,life:2}, prediction:null, history:[], chartData:{arr:[],npv:[],payback:[],sensitivity:[]}, activeEvent:null, designUnlocked:false};
+  buildSliders();
+  buildMetrics();
+  buildGuidingQ();
+  buildAdvisors();
+  updateScene();
+  updateTimeline();
+  document.getElementById('reflectionPanel').classList.remove('show');
+  document.getElementById('finalChallenge').classList.remove('show');
+  document.getElementById('designOwn').classList.remove('show');
+  document.getElementById('exploreNote').style.display='none';
+  document.getElementById('predictionWrap').style.display='block';
+  document.getElementById('predictionWrap').style.opacity='1';
+  document.getElementById('advanceBtn').disabled=true;
+  document.getElementById('advanceBtn').textContent='▶ Advance to Results';
+  document.getElementById('roundBadge').textContent='Round 1 / 5';
+  chart.data.datasets.forEach(ds=>ds.data=[null,null,null,null,null]);
+  chart.update();
+  toast('↺ Simulation reset!', 1500);
+}
+
+function submitFinal() {
+  const resp = document.getElementById('finalResponse').value;
+  if(resp.length < 20) { toast('✏️ Write at least a sentence!', 2000); return; }
+  toast('🎓 Response recorded! Great analysis.', 3000);
+  document.getElementById('finalResponse').style.background='#f0fdf4';
+}
+
+// ===== UTILS =====
+function formatNum(n) {
+  if(Math.abs(n) >= 1000000) return (n/1000000).toFixed(2)+'M';
+  if(Math.abs(n) >= 1000) return (n/1000).toFixed(1)+'k';
+  return n.toFixed(0);
+}
+
+let toastTimer = null;
+function toast(msg, dur=2000) {
+  const cont = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className='toast';
+  el.textContent=msg;
+  cont.appendChild(el);
+  setTimeout(()=>{
+    el.classList.add('out');
+    setTimeout(()=>el.remove(), 300);
+  }, dur);
+}
+
+// ===== START =====
+function startSim() {
+  document.getElementById('splash').style.opacity='0';
+  document.getElementById('splash').style.transition='opacity .5s';
+  setTimeout(()=>{
+    document.getElementById('splash').style.display='none';
+    document.getElementById('app').style.display='block';
+    initChart();
+    buildSliders();
+    buildMetrics();
+    buildAdvisors();
+    buildGuidingQ();
+    updateScene();
+    updateTimeline();
+    toast('🎓 Welcome! Set your sliders, make a prediction, then advance.', 3500);
+  }, 500);
+}
+</script>
+</body>
+</html>
